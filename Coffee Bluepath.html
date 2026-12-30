@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coffee Bluepath</title>
+<meta name="claude:search" content="Halaman promosi penjualan Coffee Aren dari Coffee Bluepath seharga 12k. Ada cup es kopi transparan 3D yang bisa digeser, biji kopi 3D di latar putih, dan judul biru yang melompat.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--biru:#1241b0;--aren:#7a4318;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#fff;color:var(--biru);font-family:"Bricolage Grotesque",system-ui,sans-serif;text-align:center}
+main{position:relative;width:100%;max-width:520px;margin:0 auto;height:100%;min-height:480px;justify-content:space-between;display:flex;flex-direction:column;align-items:center;padding:24px 8px;overflow:hidden}
+#latar{position:absolute;inset:0;touch-action:none;cursor:grab}
+#latar:active{cursor:grabbing}
+#latar canvas{display:block}
+h1,h2,.harga,#slot{position:relative;pointer-events:none}
+h1{font-size:clamp(2.4rem,min(14vw,8.5vh),4.5rem);font-weight:800;line-height:1.15;perspective:500px}
+h1 .kata{display:block;white-space:nowrap}
+h1 b{display:inline-block;transform-origin:50% 100%;animation:lompat 1.6s ease-in-out infinite;animation-delay:calc(var(--i)*.09s);
+ text-shadow:1px 1px 0 #0f3694,2px 2px 0 #0d3084,3px 3px 0 #0b2a74,4px 4px 0 #092464,5px 5px 0 #071e54,7px 12px 12px rgba(7,30,84,.3)}
+@keyframes lompat{
+ 0%,55%,100%{transform:translateY(0) rotateY(0) scale(1)}
+ 8%{transform:translateY(0) scale(1.12,.86)}
+ 24%{transform:translateY(-.38em) rotateY(28deg) scale(.95,1.08)}
+ 40%{transform:translateY(0) scale(1.1,.9)}
+ 47%{transform:translateY(-.07em)}
+}
+@media (prefers-reduced-motion:reduce){h1 b{animation:none}}
+#slot{flex:1;width:100%;min-height:0}
+h2{font-size:clamp(1.6rem,6vw,2.4rem);color:var(--aren);font-weight:800}
+.harga{font-size:clamp(3rem,13vw,5rem);font-weight:800;line-height:1.1}
+</style>
+</head>
+<body>
+<main>
+  <div id="latar" tabindex="0" role="img" aria-label="Cup es kopi aren transparan 3D dengan biji kopi. Tekan dan geser, atau pakai tombol panah, untuk memutar."></div>
+  <h1 aria-label="COFFEE BLUEPATH"></h1>
+  <div id="slot"></div>
+  <h2>Coffee Aren</h2>
+  <div class="harga">12k</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+let n=0;
+document.querySelector('h1').innerHTML=['COFFEE','BLUEPATH'].map(k=>'<span class="kata" aria-hidden="true">'+[...k].map(h=>`<b style="--i:${n++}">${h}</b>`).join('')+'</span>').join(' ');
+
+const box=document.getElementById('latar'),slot=document.getElementById('slot');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});}catch(e){return;}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+box.appendChild(renderer.domElement);
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(35,1,.1,60),cup=new THREE.Group(),wadah=new THREE.Group();
+camera.position.z=10;wadah.add(cup);scene.add(wadah,new THREE.HemisphereLight(0xffffff,0x8a6a50,.75));
+const sinar=new THREE.DirectionalLight(0xfff4e8,.7);sinar.position.set(-4,5,6);scene.add(sinar);
+
+function kanvas(w,h,gambar){
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  gambar(c.getContext('2d'));
+  const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t;
+}
+// Pantulan studio: ruangan hangat dengan dua softbox
+const studio=kanvas(512,256,g=>{
+  const gr=g.createLinearGradient(0,0,0,256);
+  gr.addColorStop(0,'#ffffff');gr.addColorStop(.55,'#b9ada3');gr.addColorStop(1,'#4d3a2c');
+  g.fillStyle=gr;g.fillRect(0,0,512,256);
+  g.fillStyle='#fff';g.fillRect(60,40,50,130);g.fillRect(330,60,90,80);
+});
+studio.mapping=THREE.EquirectangularReflectionMapping;
+const env=new THREE.PMREMGenerator(renderer).fromEquirectangular(studio).texture;
+const std=o=>new THREE.MeshStandardMaterial(Object.assign({envMap:env},o));
+const tabung=(a,b,t,y,mat,buka)=>{
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(a,b,t,96,1,!!buka),mat);
+  m.position.y=y;cup.add(m);return m;
+};
+const r=y=>.82+(y+1.4)/2.8*.36;
+const acak=(a,b)=>a+Math.random()*(b-a);
+
+// Isi: lapisan aren, susu, dan kopi yang saling bercampur
+const isi=kanvas(1024,512,g=>{
+  const gr=g.createLinearGradient(0,0,0,512);
+  [[0,'#4a2813'],[.2,'#8f5f38'],[.38,'#e6cfab'],[.7,'#efdcbc'],[.84,'#b87c45'],[1,'#4a240b']].forEach(s=>gr.addColorStop(...s));
+  g.fillStyle=gr;g.fillRect(0,0,1024,512);
+  const noda=(x,y,rx,ry,w)=>[-1024,0,1024].forEach(d=>{
+    g.save();g.translate(x+d,y);g.scale(rx,ry);
+    const p=g.createRadialGradient(0,0,0,0,0,1);p.addColorStop(0,`rgba(${w},.55)`);p.addColorStop(1,`rgba(${w},0)`);
+    g.fillStyle=p;g.fillRect(-1,-1,2,2);g.restore();
+  });
+  for(let i=0;i<70;i++)noda(acak(0,1024),acak(70,200),acak(8,40),acak(30,110),i%2?'238,218,188':'105,62,32');
+  for(let i=0;i<40;i++)noda(acak(0,1024),acak(400,500),acak(10,35),acak(30,90),'96,46,10');
+});
+tabung(r(.95)-.04,r(-1.36)-.04,2.31,-.205,std({map:isi,roughness:.35,envMapIntensity:.25}));
+
+// Es batu bersudut tumpul
+const es=std({color:0xf3e6d4,transparent:true,opacity:.6,roughness:.06,envMapIntensity:1.3});
+const bentukEs=new THREE.BoxGeometry(.46,.4,.46,6,6,6),p=bentukEs.attributes.position,v=new THREE.Vector3();
+for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);v.lerp(v.clone().normalize().multiplyScalar(.3),.45);p.setXYZ(i,v.x,v.y,v.z);}
+bentukEs.computeVertexNormals();
+[[-.55,.2],[.5,.35],[.1,-.5],[-.15,.55],[.55,-.3],[-.4,-.35]].forEach(([x,z],i)=>{
+  const k=new THREE.Mesh(bentukEs,es);k.position.set(x,.94+(i%3)*.07,z);k.rotation.set(i*.5,i,i*.3);cup.add(k);
+});
+
+// Plastik bening: tepi lebih pekat plus garis kilau
+const plastik=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+  vertexShader:'varying vec3 n,e;void main(){vec4 m=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);e=-m.xyz;gl_Position=projectionMatrix*m;}',
+  fragmentShader:'varying vec3 n,e;void main(){vec3 N=normalize(n);float f=pow(1.-abs(dot(N,normalize(e))),2.2);float k=smoothstep(.07,0.,abs(N.x+.62))+.5*smoothstep(.04,0.,abs(N.x-.74));gl_FragColor=vec4(mix(vec3(.55,.63,.72),vec3(1.),clamp(k,0.,1.)),clamp(.06+f*.65+k*.4,0.,1.));}'});
+tabung(r(1.4),r(-1.4),2.8,0,plastik,true).renderOrder=3;
+const bibir=(rad,tebal,y)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(rad,tebal,12,96),std({color:0xdfe8f2,transparent:true,opacity:.75,roughness:.05}));m.rotation.x=Math.PI/2;m.position.y=y;cup.add(m);};
+bibir(1.19,.04,1.4);bibir(.81,.03,-1.4);bibir(1.12,.025,1.22);
+const kubah=new THREE.Mesh(new THREE.SphereGeometry(1.18,64,24,0,Math.PI*2,0,Math.PI/2),plastik);
+kubah.scale.y=.42;kubah.position.y=1.42;kubah.renderOrder=3;cup.add(kubah);
+
+// Tulisan biru langsung di cup bening
+const teks=kanvas(2048,640,g=>{
+  g.fillStyle='#1241b0';g.textAlign='center';g.textBaseline='middle';
+  [512,1536].forEach(x=>{
+    g.font='800 138px system-ui,sans-serif';g.fillText('BLUEPATH',x,340,620);
+    g.font='700 82px system-ui,sans-serif';g.fillText('COFFEE',x,215);
+    g.font='italic 600 58px Georgia,serif';g.fillText('kopi aren',x,450);
+  });
+});
+const sablon=tabung(r(.65)+.008,r(-.85)+.008,1.5,-.1,new THREE.MeshBasicMaterial({map:teks,transparent:true,depthWrite:false}),true);
+sablon.rotation.y=-Math.PI/2;sablon.renderOrder=4;
+
+// Embun: butiran air kecil di dinding cup
+const embun=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,8),std({color:0xffffff,transparent:true,opacity:.5,roughness:0,envMapIntensity:1.6,depthWrite:false}),520);
+const o=new THREE.Object3D();
+for(let i=0;i<520;i++){
+  const y=acak(-1.32,.95),a=acak(0,6.283),s=Math.pow(Math.random(),3)*.032+.006;
+  o.position.set(Math.sin(a)*r(y),y,Math.cos(a)*r(y));o.rotation.set(0,a,0);o.scale.set(s,s*acak(1,1.6),s*.5);
+  o.updateMatrix();embun.setMatrixAt(i,o.matrix);
+}
+embun.renderOrder=5;cup.add(embun);
+
+const sedotan=tabung(.085,.085,3.3,.85,std({color:0x1241b0,roughness:.3}));
+sedotan.position.x=.22;sedotan.rotation.z=-.13;
+
+const bayang=new THREE.Sprite(new THREE.SpriteMaterial({depthWrite:false,map:kanvas(128,128,g=>{
+  const p=g.createRadialGradient(64,64,0,64,64,64);p.addColorStop(0,'rgba(60,35,15,.4)');p.addColorStop(1,'rgba(60,35,15,0)');
+  g.fillStyle=p;g.fillRect(0,0,128,128);
+})}));
+bayang.scale.set(3.2,.6,1);bayang.position.y=-1.45;bayang.renderOrder=-1;wadah.add(bayang);
+
+// Biji kopi sangrai dengan belahan tengah
+const bentuk=new THREE.SphereGeometry(1,64,48),q=bentuk.attributes.position,warna=[];
+for(let i=0;i<q.count;i++){
+  v.fromBufferAttribute(q,i);
+  const celah=v.z>0?Math.exp(-Math.pow((v.x-.13*Math.sin(v.y*3))/.085,2))*(1-Math.pow(v.y,6)):0;
+  q.setXYZ(i,v.x*.72,v.y,v.z*(v.z>0?.5:.38)-celah*.24);
+  const t=1-celah*.7+acak(-.07,.07);warna.push(t,t,t);
+}
+bentuk.setAttribute('color',new THREE.Float32BufferAttribute(warna,3));bentuk.computeVertexNormals();
+const kulit=[0x4b2511,0x5a2e15,0x3a1c0d].map(c=>std({color:c,vertexColors:true,roughness:.4,envMapIntensity:.55}));
+const biji=[[-.82,.62],[-.66,.34],[-.9,.05],[-.6,-.18],[-.84,-.42],[-.55,-.72],[-.92,-.82],[.8,.66],[.64,.4],[.93,.14],[.58,-.12],[.86,-.38],[.6,-.66],[.9,-.86],[-.3,.5],[.34,-.82]].map(([fx,fy],i)=>{
+  const b=new THREE.Mesh(bentuk,kulit[i%3]);
+  b.userData={fx,fy,z:-acak(1,3),s:acak(.22,.36),f:acak(0,6)};
+  b.rotation.set(acak(-.7,.7),acak(-.8,.8),acak(0,6.28));scene.add(b);return b;
+});
+
+function ukuran(){
+  const w=box.clientWidth,h=box.clientHeight;
+  renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
+  const t=Math.tan(17.5*Math.PI/180),u=20*t/h,area=slot.offsetParent===box.parentNode?slot:box;
+  const s=Math.min(area.offsetHeight*u/4.4,w*u/2.75);
+  wadah.scale.setScalar(s);
+  wadah.position.y=(h/2-area.offsetTop-area.offsetHeight/2)*u-.4*s;
+  biji.forEach(b=>{
+    const d=b.userData,hh=(10-d.z)*t;
+    d.y=d.fy*hh;b.position.set(d.fx*hh*camera.aspect,d.y,d.z);
+    b.scale.setScalar(d.s*Math.min(1,.55+camera.aspect*.5));
+  });
+}
+new ResizeObserver(ukuran).observe(box);ukuran();
+
+const diam=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let tekan=false,x0=0,y0=0,laju=0;
+const miring=d=>cup.rotation.x=Math.max(-.4,Math.min(.6,cup.rotation.x+d));
+cup.rotation.x=.14;
+box.addEventListener('pointerdown',e=>{tekan=true;x0=e.clientX;y0=e.clientY;laju=0;box.setPointerCapture(e.pointerId);});
+box.addEventListener('pointermove',e=>{
+  if(!tekan)return;
+  laju=(e.clientX-x0)*.01;cup.rotation.y+=laju;miring((e.clientY-y0)*.006);x0=e.clientX;y0=e.clientY;
+});
+['pointerup','pointercancel'].forEach(k=>box.addEventListener(k,()=>tekan=false));
+box.addEventListener('keydown',e=>{
+  const g={ArrowLeft:[-.25,0],ArrowRight:[.25,0],ArrowUp:[0,-.15],ArrowDown:[0,.15]}[e.key];
+  if(g){e.preventDefault();cup.rotation.y+=g[0];miring(g[1]);}
+});
+(function gerak(ms){
+  requestAnimationFrame(gerak);
+  if(!tekan){cup.rotation.y+=laju+(diam?0:.006);laju*=.93;}
+  if(!diam)biji.forEach(b=>{const d=b.userData;b.position.y=d.y+Math.sin((ms||0)*.0008+d.f)*.12;b.rotation.y+=.003;});
+  renderer.render(scene,camera);
+})();
+})();
+</script>
+</body>
+</html>
